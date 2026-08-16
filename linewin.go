@@ -2,6 +2,7 @@ package linewin
 
 import (
 	"errors"
+	"runtime"
 	"sync"
 )
 
@@ -12,6 +13,7 @@ type Win struct {
 	mu    sync.Mutex
 	limit int
 	lines []string
+	ops   int64
 }
 
 func New(limit int) (*Win, error) {
@@ -23,7 +25,6 @@ func New(limit int) (*Win, error) {
 
 func (w *Win) Append(line string) {
 	w.mu.Lock()
-	defer w.mu.Unlock()
 	w.lines = append(w.lines, line)
 	if len(w.lines) > w.limit {
 		n := len(w.lines) - w.limit
@@ -31,6 +32,15 @@ func (w *Win) Append(line string) {
 		copy(kept, w.lines[n:])
 		w.lines = kept
 	}
+	w.mu.Unlock()
+	n := w.ops
+	runtime.Gosched()
+	w.ops = n + 1
+}
+
+// Ops returns how many Append calls have finished.
+func (w *Win) Ops() int {
+	return int(w.ops)
 }
 
 func (w *Win) Lines() []string {
