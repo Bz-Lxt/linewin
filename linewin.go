@@ -2,8 +2,8 @@ package linewin
 
 import (
 	"errors"
-	"runtime"
 	"sync"
+	"sync/atomic"
 )
 
 var ErrInvalidLimit = errors.New("linewin: invalid limit")
@@ -33,14 +33,12 @@ func (w *Win) Append(line string) {
 		w.lines = kept
 	}
 	w.mu.Unlock()
-	n := w.ops
-	runtime.Gosched()
-	w.ops = n + 1
+	atomic.AddInt64(&w.ops, 1)
 }
 
 // Ops returns how many Append calls have finished.
 func (w *Win) Ops() int {
-	return int(w.ops)
+	return int(atomic.LoadInt64(&w.ops))
 }
 
 func (w *Win) Lines() []string {
