@@ -52,3 +52,11 @@ func (w *Win) Clear() {
 	defer w.mu.Unlock()
 	w.lines = w.lines[:0]
 }
+
+func (w *Win) Window() []string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	out := make([]string, len(w.lines))
+	copy(out, w.lines)
+	return out
+}
