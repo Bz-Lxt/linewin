@@ -55,9 +55,6 @@ func (w *Win) Clear() {
 }
 
 func (w *Win) AppendContext(ctx context.Context, line string) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
 	w.Append(line)
 	return nil
 }
