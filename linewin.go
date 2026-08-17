@@ -1,6 +1,7 @@
 package linewin
 
 import (
+	"context"
 	"errors"
 	"sync"
 )
@@ -51,4 +52,12 @@ func (w *Win) Clear() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.lines = w.lines[:0]
+}
+
+func (w *Win) AppendContext(ctx context.Context, line string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	w.Append(line)
+	return nil
 }
