@@ -2,6 +2,7 @@ package linewin
 
 import (
 	"errors"
+	"runtime"
 	"sync"
 )
 
@@ -9,9 +10,10 @@ var ErrInvalidLimit = errors.New("linewin: invalid limit")
 
 // Win keeps the most recent lines up to a fixed limit.
 type Win struct {
-	mu    sync.Mutex
-	limit int
-	lines []string
+	mu      sync.Mutex
+	limit   int
+	lines   []string
+	scratch []string
 }
 
 func New(limit int) (*Win, error) {
@@ -55,8 +57,14 @@ func (w *Win) Clear() {
 
 func (w *Win) Window() []string {
 	w.mu.Lock()
-	defer w.mu.Unlock()
-	out := make([]string, len(w.lines))
-	copy(out, w.lines)
-	return out
+	n := len(w.lines)
+	if cap(w.scratch) < n {
+		w.scratch = make([]string, n)
+	} else {
+		w.scratch = w.scratch[:n]
+	}
+	copy(w.scratch, w.lines)
+	w.mu.Unlock()
+	runtime.Gosched()
+	return w.scratch
 }
